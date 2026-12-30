@@ -2,9 +2,11 @@
 
 A condition record for rented equipment on Nervos CKB. A camera rental shop and its customer both sign the same photos and checklist when the camera goes out, and again when it comes back. Neither side can change the record later.
 
-**Status:** prototype. Tested on a local devnet only. Not on testnet yet, and no shop uses it yet.
+**Status:** prototype. The contract is on CKB testnet. The full round trip has only been run on a local devnet, and no shop uses it yet.
 
-Page: https://baronguyen001.github.io/ckb-handover-log/ (you can write a local draft now; signing opens once the contract is on testnet)
+Page: https://baronguyen001.github.io/ckb-handover-log/
+
+Contract code cell: [`0x6657609c…4f0c22`, output 0](https://testnet.explorer.nervos.org/transaction/0x6657609c1a5632ad2eee208ce5600ae14f4e8c01a00ee147d9ebb433a44f0c22), code hash `0x56ceb0d0990749b42d3fc2b2c6a9887728d3d57b2e4dea1013ccd50f0c87f45a` (`data1`).
 
 ## The problem
 

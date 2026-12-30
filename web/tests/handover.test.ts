@@ -486,8 +486,12 @@ test('input resolver calls live node for every input', async () => {
   await freshInputs(f.client, f.tx);
   assert.equal(f.fake.liveCalls, f.tx.inputs.length);
 });
-test('deployment stays disabled until handover code supplied', () => {
-  assert.equal(readDeployment(config), undefined);
+test('deployment stays disabled until handover code supplied', async () => {
+  const empty = { codeHash: null, hashType: null, cellDep: null };
+  assert.equal(readDeployment({ ...config, handover: empty }), undefined);
+  const { readFile } = await import('node:fs/promises');
+  const binary = await readFile(new URL('../../contract/dist/handover.bc', import.meta.url));
+  assert.equal(readDeployment(config)?.handover.codeHash, ccc.hashCkb(binary));
   assert.ok(readDeployment(deployment));
   assert.throws(() => readDeployment({ ...deployment, network: 'mainnet' }), /Wrong network/);
 });
