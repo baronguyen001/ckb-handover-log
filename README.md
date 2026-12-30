@@ -4,6 +4,8 @@ A condition record for rented equipment on Nervos CKB. A camera rental shop and 
 
 **Status:** prototype. Tested on a local devnet only. Not on testnet yet, and no shop uses it yet.
 
+Page: https://baronguyen001.github.io/ckb-handover-log/ (you can write a local draft now; signing opens once the contract is on testnet)
+
 ## The problem
 
 Rental shops and customers argue about scratches and missing parts at return time. The proof is usually photos in a chat or a paper form, and each side has its own copy. When the copies differ, nobody can tell which one is the original.
