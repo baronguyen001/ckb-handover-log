@@ -46028,7 +46028,7 @@ async function plainCell(client2, lock) {
   }
   throw new Error("The renter needs one plain, spendable CKB cell.");
 }
-async function buildRecord(shop, dep, action, doc, renterLock, previous) {
+async function buildRecord(shop, dep, action, doc, renterLock2, previous) {
   checkNetwork(shop);
   if (dep.network !== "testnet") throw new Error("Testnet deployment required.");
   const lock = (await shop.getRecommendedAddressObj()).script;
@@ -46046,12 +46046,12 @@ async function buildRecord(shop, dep, action, doc, renterLock, previous) {
     type = previous.cellOutput.type;
     if (action === "remove" ? old.state === 1 : old.state !== 1)
       throw new Error("This action is not allowed in the current record state.");
-    if ((action === "return" || renterLock) && renterLock?.hash() !== args.renter)
+    if ((action === "return" || renterLock2) && renterLock2?.hash() !== args.renter)
       throw new Error("Renter address does not match the record.");
     tx.addInput(previous);
   } else {
-    if (!renterLock) throw new Error("Enter the renter address.");
-    type = recordType(dep, ZERO, lock.hash(), renterLock.hash());
+    if (!renterLock2) throw new Error("Enter the renter address.");
+    type = recordType(dep, ZERO, lock.hash(), renterLock2.hash());
   }
   if (action !== "remove") {
     if (!doc || doc.kind !== action || old && doc.handoverHash !== old.handoverHash)
@@ -46066,17 +46066,17 @@ async function buildRecord(shop, dep, action, doc, renterLock, previous) {
     );
   }
   if (action === "handover" || action === "return") {
-    const renter = await plainCell(shop.client, renterLock);
+    const renter = await plainCell(shop.client, renterLock2);
     tx.addInput(renter);
     tx.addOutput(renter.cellOutput.clone(), "0x");
-    await prepareRenter(tx, shop.client, renterLock);
+    await prepareRenter(tx, shop.client, renterLock2);
   }
   await tx.completeInputsByCapacity(shop, void 0, PLAIN_CELLS);
   await tx.completeFeeBy(shop, void 0, PLAIN_CELLS);
   if (action === "handover") {
     const index = tx.outputs.findIndex((o14) => o14.type?.eq(type));
     if (index < 0 || !tx.inputs[0]) throw new Error("Wallet removed the record.");
-    tx.outputs[index].type = recordType(dep, barrel_exports2.hashTypeId(tx.inputs[0], index), lock.hash(), renterLock.hash());
+    tx.outputs[index].type = recordType(dep, barrel_exports2.hashTypeId(tx.inputs[0], index), lock.hash(), renterLock2.hash());
   }
   return tx;
 }
@@ -46856,7 +46856,31 @@ function rememberFile(files, file) {
   else files.push(structuredClone(file));
 }
 
+// src/renter-address.ts
+function renterAddressProblem(address) {
+  if (!address) return "Paste the renter's testnet address. It starts with ckt1.";
+  if (address.startsWith("ckb1"))
+    return "This is a mainnet address (ckb1). This app runs on testnet: the renter opens this page, connects under Wallet and copies the ckt1 address shown there.";
+  if (!address.startsWith("ckt1")) return "This is not a CKB testnet address. It must start with ckt1.";
+  return void 0;
+}
+
 // src/prepare.ts
+async function renterLock(app, address) {
+  try {
+    const problem = renterAddressProblem(address);
+    if (problem) throw new Error(problem);
+    const lock = (await barrel_exports2.Address.fromString(address, client)).script;
+    await requireConsentLock(client, lock);
+    return lock;
+  } catch (error) {
+    app.tab("condition");
+    byId("renter-address-status").textContent = readableError(error);
+    byId("renter-address").scrollIntoView({ block: "center" });
+    byId("renter-address").focus();
+    throw error;
+  }
+}
 async function prepareFile(app, acknowledged) {
   if (!app.active || !app.deployment)
     throw new Error("File preparation is unavailable until the shop configures this app. You can save a local draft.");
@@ -46875,6 +46899,7 @@ async function prepareFile(app, acknowledged) {
     );
     return;
   }
+  if (rental.renterAddress && renterAddressProblem(rental.renterAddress)) await renterLock(app, rental.renterAddress);
   const signer = await app.signer();
   const view = app.views.get(rental.id);
   if (view?.state === "pending")
@@ -46893,9 +46918,7 @@ async function prepareFile(app, acknowledged) {
   }
   draft.document.createdAt = (/* @__PURE__ */ new Date()).toISOString();
   const renterAddress = rental.renterAddress || pickup?.renter || "";
-  if (!renterAddress.startsWith("ckt1")) throw new Error("Paste a testnet JoyID CKB or standard CKB renter address.");
-  const lock = (await barrel_exports2.Address.fromString(renterAddress, client)).script;
-  await requireConsentLock(client, lock);
+  const lock = await renterLock(app, renterAddress);
   const tx = await buildRecord(signer, app.deployment, kind, draft.document, kind === "close" ? void 0 : lock, cell);
   if (app.wallet.signer !== signer) throw new Error("Wallet changed. Prepare the file again.");
   const file = makeExchange(tx, draft.document, draft.photos, await signer.getRecommendedAddress(), renterAddress);
@@ -47505,6 +47528,15 @@ function setupWalletPanel(wallet) {
     showWalletPanel(false);
     byId("wallet-toggle").focus();
   };
+  document.addEventListener(
+    "click",
+    (event) => {
+      const path = event.composedPath();
+      if (path.includes(byId("wallet-panel")) || path.includes(byId("wallet-toggle"))) return;
+      showWalletPanel(false);
+    },
+    true
+  );
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !byId("wallet-panel").hidden) {
       showWalletPanel(false);
@@ -47549,11 +47581,13 @@ function startApp(deployment, signerSource) {
     app.busy = true;
     document.querySelector("main").inert = true;
     byId("status").textContent = "Working...";
+    byId("status").classList.remove("error");
     render();
     try {
       await work();
     } catch (error) {
       byId("status").textContent = readableError(error);
+      byId("status").classList.add("error");
     } finally {
       app.busy = false;
       document.querySelector("main").inert = false;
@@ -47564,6 +47598,7 @@ function startApp(deployment, signerSource) {
   }
   function changed() {
     app.current = void 0;
+    byId("status").classList.remove("error");
     scheduleSave();
   }
   function scheduleSave() {
@@ -47675,11 +47710,11 @@ function startApp(deployment, signerSource) {
     const sequence = ++addressSequence;
     const address = value("renter-address");
     const target = byId("renter-address-status");
-    target.textContent = address ? "Checking this wallet address..." : "";
-    if (!address) return;
+    const problem = address ? renterAddressProblem(address) : "";
+    target.textContent = problem ?? "Checking this wallet address...";
+    if (problem !== void 0) return;
     void (async () => {
       try {
-        if (!address.startsWith("ckt1")) throw new Error("A testnet address is required.");
         const lock = (await barrel_exports2.Address.fromString(address, client)).script;
         await requireConsentLock(client, lock);
         if (sequence === addressSequence) target.textContent = "This address type can sign as renter.";
