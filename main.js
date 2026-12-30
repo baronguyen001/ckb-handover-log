@@ -36910,13 +36910,13 @@ function throttle(fn3, freq) {
   let timestamp = 0;
   let threshold = 1e3 / freq;
   let lastArgs;
-  let timer;
+  let timer2;
   const invoke = (args, now = Date.now()) => {
     timestamp = now;
     lastArgs = null;
-    if (timer) {
-      clearTimeout(timer);
-      timer = null;
+    if (timer2) {
+      clearTimeout(timer2);
+      timer2 = null;
     }
     fn3(...args);
   };
@@ -36927,9 +36927,9 @@ function throttle(fn3, freq) {
       invoke(args, now);
     } else {
       lastArgs = args;
-      if (!timer) {
-        timer = setTimeout(() => {
-          timer = null;
+      if (!timer2) {
+        timer2 = setTimeout(() => {
+          timer2 = null;
           invoke(lastArgs);
         }, threshold - passed);
       }
@@ -37639,16 +37639,16 @@ var composeSignals = (signals, timeout) => {
       );
     }
   };
-  let timer = timeout && setTimeout(() => {
-    timer = null;
+  let timer2 = timeout && setTimeout(() => {
+    timer2 = null;
     onabort(new AxiosError_default(`timeout of ${timeout}ms exceeded`, AxiosError_default.ETIMEDOUT));
   }, timeout);
   const unsubscribe = () => {
     if (!signals) {
       return;
     }
-    timer && clearTimeout(timer);
-    timer = null;
+    timer2 && clearTimeout(timer2);
+    timer2 = null;
     signals.forEach((signal2) => {
       const unsubscribeSignal = utils_default.getSafeProp(signal2, "unsubscribe");
       utils_default.isFunction(unsubscribeSignal) ? unsubscribeSignal.call(signal2, onabort) : signal2.removeEventListener("abort", onabort);
@@ -45162,6 +45162,51 @@ function readableError(error) {
   return text2;
 }
 
+// src/progress.ts
+var STEPS = ["Sign in your wallet", "Sending", "Waiting for confirmation"];
+var EXPLORER = "https://testnet.explorer.nervos.org/transaction/";
+var card;
+var timer;
+function child(parent, tag, className, text2 = "") {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text2;
+  parent.append(node);
+  return node;
+}
+function showProgress(step, hash2) {
+  hideProgress();
+  card = child(document.body, "div", "progress-card");
+  card.setAttribute("role", "status");
+  const head = child(card, "div", "progress-head");
+  child(head, "span", "spinner").setAttribute("aria-hidden", "true");
+  child(head, "strong", "", STEPS[step]);
+  const elapsed = child(head, "span", "progress-time", "0 s");
+  const list = child(card, "ol", "progress-steps");
+  STEPS.forEach((label, index) => child(list, "li", index < step ? "done" : index === step ? "now" : "", label));
+  child(
+    card,
+    "p",
+    "hint",
+    step === 0 ? "Finish in the wallet window." : "This usually takes under a minute. Keep this page open."
+  );
+  if (hash2) {
+    const link = child(card, "a", "", "View the transaction");
+    link.href = EXPLORER + hash2;
+    link.target = "_blank";
+    link.rel = "noopener";
+  }
+  const started = Date.now();
+  timer = setInterval(() => {
+    elapsed.textContent = `${Math.round((Date.now() - started) / 1e3)} s`;
+  }, 1e3);
+}
+function hideProgress() {
+  clearInterval(timer);
+  card?.remove();
+  card = void 0;
+}
+
 // src/ui.ts
 var clientOwner = barrel_exports2.ClientPublicTestnet.open();
 var client = clientOwner.value;
@@ -45290,6 +45335,14 @@ var Wallet = class {
 };
 async function trackTransaction(hash2, status) {
   status.textContent = "Sent. Waiting for the network to confirm...";
+  showProgress(2, hash2);
+  try {
+    await waitForCommit(hash2, status);
+  } finally {
+    hideProgress();
+  }
+}
+async function waitForCommit(hash2, status) {
   for (; ; ) {
     await new Promise((resolve) => setTimeout(resolve, 3e3));
     try {
@@ -46757,6 +46810,7 @@ function setupRenter(wallet, dep, run, getSigner) {
       if (!dep) throw new Error("Signing is unavailable until the shop configures this app.");
       const signer = await getSigner();
       await wallet.assertTestnet(signer);
+      showProgress(0);
       const signed = await renterSign(signer, dep, current);
       if (wallet.signer !== signer) throw new Error("Wallet changed. Reload the original file before continuing.");
       current = signed;
@@ -47055,6 +47109,7 @@ async function send(app, close = false) {
   const signer = await app.signer();
   const saved = originalDraft(rental, file);
   let signed;
+  showProgress(0);
   if (close) {
     if (file.action !== "close" || file.stage !== "draft") throw new Error("Choose the original shop closing draft.");
     if (documentHash(file.document) !== saved.documentHash) throw new Error("Closing document changed.");
@@ -47070,6 +47125,7 @@ async function send(app, close = false) {
   await app.store.put(rental);
   app.views.set(rental.id, { state: "pending", message: "Transaction is awaiting confirmation.", events: [] });
   app.render();
+  showProgress(1);
   await client.sendTransaction(signed);
   await trackTransaction(hash2, byId("status"));
   await finishRecorded(app, file.action);
@@ -47190,6 +47246,7 @@ function renderActions(app) {
             const cell = app.views.get(app.active.id)?.cell;
             if (!cell) throw new Error("Reload the live record first.");
             const tx = await buildRecord(signer, app.deployment, "remove", void 0, void 0, cell);
+            showProgress(0);
             const signed = await signFrozen(signer, tx);
             if (app.wallet.signer !== signer) throw new Error("Wallet changed.");
             const hash2 = signed.hash();
@@ -47202,6 +47259,7 @@ function renderActions(app) {
               events: []
             });
             app.render();
+            showProgress(1);
             await client.sendTransaction(signed);
             await trackTransaction(hash2, byId("status"));
             await finishRecorded(app, "remove");
@@ -47547,7 +47605,7 @@ function setupWalletPanel(wallet) {
 
 // src/app.ts
 function startApp(deployment, signerSource) {
-  let timer;
+  let timer2;
   let queue = Promise.resolve();
   let role = "Shop";
   let addressSequence = 0;
@@ -47582,6 +47640,7 @@ function startApp(deployment, signerSource) {
     document.querySelector("main").inert = true;
     byId("status").textContent = "Working...";
     byId("status").classList.remove("error");
+    byId("status").classList.add("busy");
     render();
     try {
       await work();
@@ -47589,6 +47648,8 @@ function startApp(deployment, signerSource) {
       byId("status").textContent = readableError(error);
       byId("status").classList.add("error");
     } finally {
+      hideProgress();
+      byId("status").classList.remove("busy");
       app.busy = false;
       document.querySelector("main").inert = false;
       if (byId("status").textContent === "Working...")
@@ -47603,8 +47664,8 @@ function startApp(deployment, signerSource) {
   }
   function scheduleSave() {
     byId("save-state").textContent = "Unsaved changes";
-    clearTimeout(timer);
-    timer = setTimeout(() => {
+    clearTimeout(timer2);
+    timer2 = setTimeout(() => {
       void save().catch((error) => {
         byId("save-state").textContent = "Not saved";
         byId("status").textContent = readableError(error);
@@ -47612,7 +47673,7 @@ function startApp(deployment, signerSource) {
     }, 650);
   }
   async function save() {
-    clearTimeout(timer);
+    clearTimeout(timer2);
     if (!app.active) return;
     if (!app.store) throw new Error("Browser storage is unavailable. Allow site storage before creating a draft.");
     const rental = app.active;
@@ -47633,7 +47694,7 @@ function startApp(deployment, signerSource) {
     render();
   }
   function select(rental) {
-    clearTimeout(timer);
+    clearTimeout(timer2);
     app.active = rental;
     app.recordedStatus = void 0;
     app.current = [...rental.files].reverse().find((f9) => f9.document.kind === rental.editor?.document.kind) ?? rental.files.at(-1);

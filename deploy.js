@@ -36910,13 +36910,13 @@ function throttle(fn3, freq) {
   let timestamp = 0;
   let threshold = 1e3 / freq;
   let lastArgs;
-  let timer;
+  let timer2;
   const invoke = (args, now = Date.now()) => {
     timestamp = now;
     lastArgs = null;
-    if (timer) {
-      clearTimeout(timer);
-      timer = null;
+    if (timer2) {
+      clearTimeout(timer2);
+      timer2 = null;
     }
     fn3(...args);
   };
@@ -36927,9 +36927,9 @@ function throttle(fn3, freq) {
       invoke(args, now);
     } else {
       lastArgs = args;
-      if (!timer) {
-        timer = setTimeout(() => {
-          timer = null;
+      if (!timer2) {
+        timer2 = setTimeout(() => {
+          timer2 = null;
           invoke(lastArgs);
         }, threshold - passed);
       }
@@ -37639,16 +37639,16 @@ var composeSignals = (signals, timeout) => {
       );
     }
   };
-  let timer = timeout && setTimeout(() => {
-    timer = null;
+  let timer2 = timeout && setTimeout(() => {
+    timer2 = null;
     onabort(new AxiosError_default(`timeout of ${timeout}ms exceeded`, AxiosError_default.ETIMEDOUT));
   }, timeout);
   const unsubscribe = () => {
     if (!signals) {
       return;
     }
-    timer && clearTimeout(timer);
-    timer = null;
+    timer2 && clearTimeout(timer2);
+    timer2 = null;
     signals.forEach((signal2) => {
       const unsubscribeSignal = utils_default.getSafeProp(signal2, "unsubscribe");
       utils_default.isFunction(unsubscribeSignal) ? unsubscribeSignal.call(signal2, onabort) : signal2.removeEventListener("abort", onabort);
@@ -45017,6 +45017,51 @@ function readableError(error) {
   return text;
 }
 
+// src/progress.ts
+var STEPS = ["Sign in your wallet", "Sending", "Waiting for confirmation"];
+var EXPLORER = "https://testnet.explorer.nervos.org/transaction/";
+var card;
+var timer;
+function child(parent, tag, className, text = "") {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+function showProgress(step, hash2) {
+  hideProgress();
+  card = child(document.body, "div", "progress-card");
+  card.setAttribute("role", "status");
+  const head = child(card, "div", "progress-head");
+  child(head, "span", "spinner").setAttribute("aria-hidden", "true");
+  child(head, "strong", "", STEPS[step]);
+  const elapsed = child(head, "span", "progress-time", "0 s");
+  const list = child(card, "ol", "progress-steps");
+  STEPS.forEach((label, index) => child(list, "li", index < step ? "done" : index === step ? "now" : "", label));
+  child(
+    card,
+    "p",
+    "hint",
+    step === 0 ? "Finish in the wallet window." : "This usually takes under a minute. Keep this page open."
+  );
+  if (hash2) {
+    const link = child(card, "a", "", "View the transaction");
+    link.href = EXPLORER + hash2;
+    link.target = "_blank";
+    link.rel = "noopener";
+  }
+  const started = Date.now();
+  timer = setInterval(() => {
+    elapsed.textContent = `${Math.round((Date.now() - started) / 1e3)} s`;
+  }, 1e3);
+}
+function hideProgress() {
+  clearInterval(timer);
+  card?.remove();
+  card = void 0;
+}
+
 // src/ui.ts
 var clientOwner = barrel_exports2.ClientPublicTestnet.open();
 var client = clientOwner.value;
@@ -45139,6 +45184,14 @@ var Wallet = class {
 };
 async function trackTransaction(hash2, status2) {
   status2.textContent = "Sent. Waiting for the network to confirm...";
+  showProgress(2, hash2);
+  try {
+    await waitForCommit(hash2, status2);
+  } finally {
+    hideProgress();
+  }
+}
+async function waitForCommit(hash2, status2) {
   for (; ; ) {
     await new Promise((resolve) => setTimeout(resolve, 3e3));
     try {

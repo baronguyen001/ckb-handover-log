@@ -2156,6 +2156,70 @@ figcaption {
 #save-state {
   white-space: nowrap;
 }
+.spinner,
+#status.busy::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  vertical-align: -3px;
+}
+#status.busy::before {
+  margin-right: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spinner,
+  #status.busy::before {
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+}
+.progress-card {
+  position: fixed;
+  z-index: 50;
+  left: 50%;
+  bottom: 72px;
+  translate: -50% 0;
+  width: min(420px, calc(100vw - 24px));
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 16px 48px #0000002e;
+}
+.progress-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.progress-time {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.progress-steps {
+  margin: 12px 0;
+  padding-left: 20px;
+  color: var(--muted);
+}
+.progress-steps .now {
+  color: var(--ink);
+  font-weight: 600;
+}
+.progress-steps .done {
+  color: var(--green);
+}
+.progress-card a {
+  color: var(--accent);
+}
 #status.error {
   padding: 6px 10px;
   border-radius: 6px;
