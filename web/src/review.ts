@@ -9,6 +9,7 @@ import { client } from './ui.ts';
 import { checkFileRecord } from './file-check.ts';
 import { editedFilePreview, friendlyFileIssue, showVerificationResult } from './verification-result.ts';
 import { slotLabel } from './condition-changes.ts';
+import { showProgress } from './progress.ts';
 
 export function review(target: HTMLElement, file: Exchange): void {
   const doc = file.document;
@@ -85,6 +86,7 @@ export function setupRenter(
       if (!dep) throw new Error('Signing is unavailable until the shop configures this app.');
       const signer = await getSigner();
       await wallet.assertTestnet(signer);
+      showProgress(0);
       const signed = await renterSign(signer, dep, current);
       if (wallet.signer !== signer) throw new Error('Wallet changed. Reload the original file before continuing.');
       current = signed;

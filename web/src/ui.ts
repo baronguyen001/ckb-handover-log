@@ -1,6 +1,7 @@
 import { ccc, SignersController } from '@ckb-ccc/ccc';
 import { readableError } from './errors.ts';
 export { readableError };
+import { showProgress, hideProgress } from './progress.ts';
 export const clientOwner = ccc.ClientPublicTestnet.open();
 export let client: ccc.Client = clientOwner.value;
 export function useClient(value: ccc.Client): void {
@@ -132,6 +133,14 @@ export class Wallet {
 /** Keep actions locked while a sent transaction has an uncertain outcome. */
 export async function trackTransaction(hash: ccc.Hex, status: HTMLElement): Promise<void> {
   status.textContent = 'Sent. Waiting for the network to confirm...';
+  showProgress(2, hash);
+  try {
+    await waitForCommit(hash, status);
+  } finally {
+    hideProgress();
+  }
+}
+async function waitForCommit(hash: ccc.Hex, status: HTMLElement): Promise<void> {
   for (;;) {
     await new Promise((resolve) => setTimeout(resolve, 3000));
     try {

@@ -2,7 +2,7 @@
 
 A condition record for rented equipment on Nervos CKB. A camera rental shop and its customer both sign the same photos and checklist when the camera goes out, and again when it comes back. Neither side can change the record later.
 
-**Status:** prototype. The contract is on CKB testnet. The full round trip has only been run on a local devnet, and no shop uses it yet.
+**Status:** prototype. The contract is on CKB testnet. The author has run pickup and return there, playing both sides with two JoyID wallets: [pickup](https://testnet.explorer.nervos.org/transaction/0x9c6918cb6f644cfc60f096f6b8d65e8dad83526969c4e4b733380cb9d1e7fdaf), [return](https://testnet.explorer.nervos.org/transaction/0x8e2fe54a926a0500b5958aaeb09d44a7a14eb5848c8b9cc82bf2265b19e85f16). No shop uses it yet.
 
 Page: https://baronguyen001.github.io/ckb-handover-log/
 

@@ -5,6 +5,7 @@ import { ccc } from '@ckb-ccc/ccc';
 import type { App } from './app-state.ts';
 import { byId, button, client, trackTransaction, readableError } from './ui.ts';
 import { documentHash, documentDiff } from './document.ts';
+import { showProgress } from './progress.ts';
 import { buildRecord, checkShopDraft, signFrozen } from './record.ts';
 import { downloadExchange, shopSign, readExchangeFile, transaction } from './exchange.ts';
 import { originalDraft } from './store.ts';
@@ -39,6 +40,7 @@ async function send(app: App, close = false): Promise<void> {
   const signer = await app.signer();
   const saved = originalDraft(rental, file);
   let signed: ccc.Transaction;
+  showProgress(0);
   if (close) {
     if (file.action !== 'close' || file.stage !== 'draft') throw new Error('Choose the original shop closing draft.');
     if (documentHash(file.document) !== saved.documentHash) throw new Error('Closing document changed.');
@@ -55,6 +57,7 @@ async function send(app: App, close = false): Promise<void> {
   await app.store!.put(rental);
   app.views.set(rental.id, { state: 'pending', message: 'Transaction is awaiting confirmation.', events: [] });
   app.render();
+  showProgress(1);
   await client.sendTransaction(signed);
   await trackTransaction(hash, byId('status'));
   await finishRecorded(app, file.action);
@@ -179,6 +182,7 @@ export function renderActions(app: App): void {
             const cell = app.views.get(app.active.id)?.cell;
             if (!cell) throw new Error('Reload the live record first.');
             const tx = await buildRecord(signer, app.deployment, 'remove', undefined, undefined, cell);
+            showProgress(0);
             const signed = await signFrozen(signer, tx);
             if (app.wallet.signer !== signer) throw new Error('Wallet changed.');
             const hash = signed.hash();
@@ -191,6 +195,7 @@ export function renderActions(app: App): void {
               events: [],
             });
             app.render();
+            showProgress(1);
             await client.sendTransaction(signed);
             await trackTransaction(hash, byId('status'));
             await finishRecorded(app, 'remove');

@@ -11,6 +11,7 @@ import { setupImport, pickupFile } from './actions.ts';
 import { setupBackup } from './restore-ui.ts';
 import { isDone } from './action-state.ts';
 import { renterAddressProblem } from './renter-address.ts';
+import { hideProgress } from './progress.ts';
 import { renderWalletButton, setupWalletPanel, showWalletPanel } from './wallet-panel.ts';
 
 export function startApp(deployment?: Deployment, signerSource?: (role: string) => Promise<ccc.Signer>): App {
@@ -49,6 +50,7 @@ export function startApp(deployment?: Deployment, signerSource?: (role: string) 
     document.querySelector('main')!.inert = true;
     byId('status').textContent = 'Working...';
     byId('status').classList.remove('error');
+    byId('status').classList.add('busy');
     render();
     try {
       await work();
@@ -56,6 +58,8 @@ export function startApp(deployment?: Deployment, signerSource?: (role: string) 
       byId('status').textContent = readableError(error);
       byId('status').classList.add('error');
     } finally {
+      hideProgress();
+      byId('status').classList.remove('busy');
       app.busy = false;
       document.querySelector('main')!.inert = false;
       if (byId('status').textContent === 'Working...')
