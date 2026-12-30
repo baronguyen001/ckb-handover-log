@@ -1,0 +1,27 @@
+import type { ccc } from '@ckb-ccc/ccc';
+import type { Rental, RentalStore } from './store.ts';
+import type { ChainView } from './chain.ts';
+import type { ConditionEditor } from './editor.ts';
+import type { Wallet } from './ui.ts';
+import type { Deployment } from './record.ts';
+import type { Exchange } from './exchange.ts';
+export type App = {
+  rentals: Rental[];
+  active?: Rental;
+  current?: Exchange;
+  store?: RentalStore;
+  views: Map<string, ChainView>;
+  wallet: Wallet;
+  editor: ConditionEditor;
+  deployment?: Deployment;
+  busy: boolean;
+  recordedStatus?: string;
+  run(work: () => Promise<void>): Promise<void>;
+  save(): Promise<void>;
+  select(rental: Rental): void;
+  render(): void;
+  refresh(): Promise<void>;
+  tab(name: 'overview' | 'condition' | 'files'): void;
+  confirmAction(title: string, body: string, label: string, work: () => Promise<void>): void;
+  signer(): Promise<ccc.Signer>;
+};

@@ -17,3 +17,14 @@ test('production build contains no local demo entry, faucet or RPC', async () =>
     );
   }
 });
+
+test('production assets exclude the sample loader and generated sample camera artwork', async () => {
+  for (const name of await readdir(new URL('../dist/', import.meta.url))) {
+    if (!/\.(js|map|html)$/.test(name)) continue;
+    const body = await readFile(new URL(`../dist/${name}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(
+      body,
+      /Load sample data|sampleRentals|samplePhoto|Sample camera|Sample renter|src\/sample-data\.ts/,
+    );
+  }
+});

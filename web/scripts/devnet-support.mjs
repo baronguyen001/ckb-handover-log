@@ -23,7 +23,7 @@ export async function fund(client, address, amount = 2000) {
       execSync(`offckb deposit ${address} ${amount} --network devnet`, { stdio: 'pipe', windowsHide: true });
       break;
     } catch (error) {
-      if (attempt >= 30 || !/Insufficient CKB/.test(String(error.stderr)))
+      if (attempt >= 30 || !/Insufficient CKB|PoolRejected|TransactionFailedToResolve/.test(String(error.stderr)))
         throw new Error(`Local faucet failed: ${String(error.stderr).slice(0, 500)}`);
       await sleep(2000);
     }
@@ -59,7 +59,7 @@ export async function setup(path) {
       signal: AbortSignal.timeout(2500),
     });
   } catch {
-    throw new Error('Devnet chưa chạy (127.0.0.1:28114). Start it in the main session.');
+    throw new Error('Devnet is not running (127.0.0.1:28114). Start it in the main session.');
   }
   const sys = JSON.parse(await readFile(path, 'utf8')).devnet;
   if (!sys?.ckb_js_vm) throw new Error('Missing devnet ckb_js_vm system script.');

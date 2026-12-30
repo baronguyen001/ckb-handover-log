@@ -154,7 +154,7 @@ test('one image byte change identifies the photo and checklist diff identifies t
   const image = (b: number) => `data:image/jpeg;base64,${btoa(String.fromCharCode(255, 216, b, 255, 217))}`;
   const p = { name: 'lens.jpg', data: image(1) };
   const d = doc();
-  d.photos = [{ name: p.name, sha256: await photoHash(p.data) }];
+  d.photos = [{ name: p.name, slot: 'lens', sha256: await photoHash(p.data), marks: [] }];
   assert.deepEqual(await verifyPhotos(d, [p]), []);
   assert.deepEqual(await verifyPhotos(d, [{ ...p, data: image(2) }]), ['Photo changed: lens.jpg']);
   assert.deepEqual(documentDiff(d, { ...d, checklist: [{ ...d.checklist[0], note: 'scratch' }] }), [

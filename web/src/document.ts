@@ -1,13 +1,17 @@
 import { ccc } from '@ckb-ccc/ccc';
 
 export type Checklist = { label: string; ok: boolean; note: string };
+export const SLOTS = ['front', 'back', 'screen', 'lens', 'accessories', 'other'] as const;
+export type Slot = (typeof SLOTS)[number];
+export type Mark = { x: number; y: number; note: string };
+export type PhotoInfo = { name: string; slot: Slot; sha256: string; marks: Mark[] };
 export type Document = {
   v: 1;
   kind: 'handover' | 'return' | 'close';
   salt: string;
   item: { name: string; serial: string };
   checklist: Checklist[];
-  photos: { name: string; sha256: string }[];
+  photos: PhotoInfo[];
   note: string;
   createdAt: string;
   handoverHash?: string;
@@ -34,7 +38,7 @@ function text(v: unknown, max = 2000): asserts v is string {
 }
 export function readDocument(value: unknown): Document {
   const d = object(value);
-  if (d.v !== 1 || !['handover', 'return', 'close'].includes(String(d.kind)) || !hex32(d.salt))
+  if (d.v !== 1 || typeof d.kind !== 'string' || !['handover', 'return', 'close'].includes(d.kind) || !hex32(d.salt))
     throw new Error('Invalid document version, action or salt.');
   const keys = [
     'v',
@@ -66,12 +70,30 @@ export function readDocument(value: unknown): Document {
       throw new Error('Invalid checklist item.');
   }
   const names = new Set<string>();
+  const slots = new Set<string>();
   for (const entry of d.photos) {
     const photo = object(entry);
     text(photo.name, 200);
-    if (Object.keys(photo).sort().join() !== 'name,sha256' || !hex32(photo.sha256) || names.has(photo.name))
+    if (
+      Object.keys(photo).sort().join() !== 'marks,name,sha256,slot' ||
+      !hex32(photo.sha256) ||
+      names.has(photo.name) ||
+      !SLOTS.includes(photo.slot as Slot) ||
+      (photo.slot !== 'other' && slots.has(String(photo.slot)))
+    )
       throw new Error('Invalid or duplicate photo.');
+    if (!Array.isArray(photo.marks) || photo.marks.length > 10) throw new Error('Use at most 10 marks per photo.');
+    for (const entry of photo.marks) {
+      const mark = object(entry);
+      if (
+        Object.keys(mark).sort().join() !== 'note,x,y' ||
+        ![mark.x, mark.y].every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 1000)
+      )
+        throw new Error('Mark positions must be integers from 0 to 1000.');
+      text(mark.note, 200);
+    }
     names.add(photo.name);
+    slots.add(String(photo.slot));
   }
   return d as Document;
 }

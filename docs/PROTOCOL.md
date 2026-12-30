@@ -50,7 +50,9 @@ Always: shop and renter lock hashes differ, the output record is locked by the s
 
 Photos, names and checklists stay with the two parties. The chain only holds a hash.
 
-- Document: canonical JSON (object keys sorted, no whitespace, UTF-8) with `v`, `kind` (`handover`, `return` or `close`), `salt` (32 random bytes, hex), `item` (name, serial), `checklist` (label, ok, note), `photos` (name, sha256), `note`, `createdAt`. A `return` or `close` document also has `handoverHash`.
+- Document: canonical JSON (object keys sorted, no whitespace, UTF-8) with `v`, `kind` (`handover`, `return` or `close`), `salt` (32 random bytes, hex), `item` (name, serial), `checklist` (label, ok, note), `photos` (name, slot, sha256, marks), `note`, `createdAt`. A `return` or `close` document also has `handoverHash`.
+- `slot` is `front`, `back`, `screen`, `lens`, `accessories` or `other`. `marks` is a list of existing scratches: `x` and `y` from 0 to 1000 (position in the photo, integers) and `note`. Marks are signed with the rest of the document.
+- The renter's name, the due date and the list of rentals are the shop's own notes. They are not in the document, and the page must not show them to the renter as if they were signed.
 - Hash on chain: `hashCkb` (blake2b-256 with the CKB personalization) of those bytes.
 - The salt stops someone from guessing a short document from its hash.
 

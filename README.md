@@ -14,12 +14,18 @@ If a signed PDF is enough for both sides, use that. This is for the case where t
 
 ## How it works
 
-1. **Hand over.** The shop fills in the checklist and adds photos. The renter reviews and signs, then the shop signs and sends.
+![Comparing pickup and return photos](docs/images/compare.png)
+
+1. **Hand over.** The shop fills in the checklist, takes a photo of each side and marks existing scratches. The renter reviews and signs, then the shop signs and sends.
 2. **Return.** Same steps, with new photos. The record moves from `OUT` to `RETURNED`.
 3. **Close alone.** If the renter disappears, the shop can close the record without them. It is then marked `CLOSED_BY_SHOP`, so nobody can mistake it for an agreed return.
 4. **Remove.** A finished record can be removed to free the CKB locked in it. The history stays in past transactions.
 
-Photos, names and checklists never go on chain. The two parties keep the files, and the page shows which photo or line was edited.
+Each side signs with a wallet twice: once at pickup and once at return. Drafts, photos and reviews need no wallet.
+
+Photos and checklists never go on chain. The two parties keep the files. Anyone can load a file into "Check a file" to see whether it matches the chain, or which photo, mark or line was edited.
+
+![A file with an edited scratch note](docs/images/check-a-file.png)
 
 Rules, data layout and error codes: [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
@@ -54,6 +60,7 @@ Full round trip against the devnet, including three cheating attempts that the n
 - The contract does not hold a deposit or any payment.
 - The renter needs a JoyID or standard CKB address with one plain cell. The page gives the full amount back in the same transaction.
 - The two parties pass a file to each other to sign. There is no server that does it for them.
+- The shop's rental list lives in its browser. Use Back up, because clearing the browser data deletes it.
 - Not audited. Do not use it with real money.
 - The contract is about 29 KB, so publishing it locks about 29,000 CKB until that cell is spent.
 

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { ccc } from '@ckb-ccc/ccc';
 import { setup, fund, commit } from './devnet-support.mjs';
-import { documentHash } from '../src/document.ts';
+import { documentHash, photoHash } from '../src/document.ts';
 import {
   buildHandover,
   buildReturn,
@@ -22,6 +22,8 @@ await fund(client, await shop.getRecommendedAddress());
 await fund(client, await renter.getRecommendedAddress());
 const s = (await shop.getRecommendedAddressObj()).script;
 const r = (await renter.getRecommendedAddressObj()).script;
+const photoData = `data:image/jpeg;base64,${btoa(String.fromCharCode(255, 216, 1, 255, 217))}`;
+const photoDigest = await photoHash(photoData);
 let checks = 0;
 const check = (ok, label) => {
   assert.ok(ok, label);
@@ -34,13 +36,21 @@ const doc = (kind = 'handover', handoverHash) => ({
   salt: ccc.hexFrom(randomBytes(32)),
   item: { name: 'Camera', serial: 'LOCAL-01' },
   checklist: [{ label: 'Lens', ok: true, note: '' }],
-  photos: [],
+  photos: [
+    { name: 'lens.jpg', slot: 'lens', sha256: photoDigest, marks: [{ x: 250, y: 600, note: 'Existing scratch' }] },
+  ],
   note: 'Local test',
   createdAt: new Date().toISOString(),
   ...(kind === 'handover' ? {} : { handoverHash }),
 });
 async function both(tx, document) {
-  const file = makeExchange(tx, document, [], await shop.getRecommendedAddress(), await renter.getRecommendedAddress());
+  const file = makeExchange(
+    tx,
+    document,
+    [{ name: 'lens.jpg', data: photoData }],
+    await shop.getRecommendedAddress(),
+    await renter.getRecommendedAddress(),
+  );
   const saved = saveDraft(file);
   const imported = await parseExchange(JSON.stringify(file));
   const renterSigned = await renterSign(renter, deployment, imported);

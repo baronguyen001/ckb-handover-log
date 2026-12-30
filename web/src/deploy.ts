@@ -18,7 +18,7 @@ function render(): void {
   const lock = currentLock;
   const capacity = lock ? ccc.CellOutput.from({ lock }, ccc.hexFrom(bytes)).capacity : undefined;
   byId('file-info').textContent =
-    `${bytes.length.toLocaleString('en-US')} bytes. ${capacity === undefined ? 'Connect a wallet to calculate the exact locked capacity.' : `Code cell will lock ${ckb(capacity)}. Transaction fee is additional.`}`;
+    `${bytes.length.toLocaleString('en-GB')} bytes. ${capacity === undefined ? 'Connect a wallet to calculate the exact locked capacity.' : `Code cell will lock ${ckb(capacity)}. Transaction fee is additional.`}`;
 }
 let currentLock: ccc.Script | undefined;
 async function update(): Promise<void> {
@@ -62,7 +62,7 @@ publish.onclick = () => {
     render();
     byId('result').textContent = '';
     try {
-      status.textContent = 'Preparing code cellâ€¦';
+      status.textContent = 'Preparing code cell...';
       await wallet.assertTestnet(signer);
       const { script: lock } = await signer.getRecommendedAddressObj();
       const tx = ccc.Transaction.from({});
@@ -75,7 +75,7 @@ publish.onclick = () => {
       if (index < 0) throw new Error('Wallet preparation removed the code output.');
       if (wallet.signer !== signer) throw new Error('Wallet changed. Reconnect before publishing.');
       await wallet.assertTestnet(signer);
-      status.textContent = 'Waiting for signatureâ€¦';
+      status.textContent = 'Waiting for signature...';
       const hash = await signAndSend(signer, tx);
       await trackTransaction(hash, status);
       const deployment = {
