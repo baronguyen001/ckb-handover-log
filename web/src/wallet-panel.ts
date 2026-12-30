@@ -25,6 +25,17 @@ export function setupWalletPanel(wallet: Wallet): void {
     showWalletPanel(false);
     byId('wallet-toggle').focus();
   };
+  // The open panel covers the record tabs, so a click anywhere else puts it away.
+  // Capture phase: runs before the click handler, so a handler that opens the panel still wins.
+  document.addEventListener(
+    'click',
+    (event) => {
+      const path = event.composedPath();
+      if (path.includes(byId('wallet-panel')) || path.includes(byId('wallet-toggle'))) return;
+      showWalletPanel(false);
+    },
+    true,
+  );
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !byId('wallet-panel').hidden) {
       showWalletPanel(false);

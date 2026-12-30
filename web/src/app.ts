@@ -10,6 +10,7 @@ import { renderWorkspace } from './workspace.ts';
 import { setupImport, pickupFile } from './actions.ts';
 import { setupBackup } from './restore-ui.ts';
 import { isDone } from './action-state.ts';
+import { renterAddressProblem } from './renter-address.ts';
 import { renderWalletButton, setupWalletPanel, showWalletPanel } from './wallet-panel.ts';
 
 export function startApp(deployment?: Deployment, signerSource?: (role: string) => Promise<ccc.Signer>): App {
@@ -47,11 +48,13 @@ export function startApp(deployment?: Deployment, signerSource?: (role: string) 
     app.busy = true;
     document.querySelector('main')!.inert = true;
     byId('status').textContent = 'Working...';
+    byId('status').classList.remove('error');
     render();
     try {
       await work();
     } catch (error) {
       byId('status').textContent = readableError(error);
+      byId('status').classList.add('error');
     } finally {
       app.busy = false;
       document.querySelector('main')!.inert = false;
@@ -62,6 +65,7 @@ export function startApp(deployment?: Deployment, signerSource?: (role: string) 
   }
   function changed(): void {
     app.current = undefined;
+    byId('status').classList.remove('error');
     scheduleSave();
   }
   function scheduleSave(): void {
@@ -173,11 +177,11 @@ export function startApp(deployment?: Deployment, signerSource?: (role: string) 
     const sequence = ++addressSequence;
     const address = value('renter-address');
     const target = byId('renter-address-status');
-    target.textContent = address ? 'Checking this wallet address...' : '';
-    if (!address) return;
+    const problem = address ? renterAddressProblem(address) : '';
+    target.textContent = problem ?? 'Checking this wallet address...';
+    if (problem !== undefined) return;
     void (async () => {
       try {
-        if (!address.startsWith('ckt1')) throw new Error('A testnet address is required.');
         const lock = (await ccc.Address.fromString(address, client)).script;
         await requireConsentLock(client, lock);
         if (sequence === addressSequence) target.textContent = 'This address type can sign as renter.';

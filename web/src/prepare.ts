@@ -1,11 +1,27 @@
 import { ccc } from '@ckb-ccc/ccc';
 import type { App } from './app-state.ts';
-import { byId, client } from './ui.ts';
+import { byId, client, readableError } from './ui.ts';
+import { renterAddressProblem } from './renter-address.ts';
 import { documentHash } from './document.ts';
 import { buildRecord, decodeData, requireConsentLock } from './record.ts';
 import { makeExchange } from './exchange.ts';
 import { pickupFile, rememberFile } from './rental-files.ts';
 import { uncheckedWithoutNotes, checklistAcknowledgement } from './checklist.ts';
+async function renterLock(app: App, address: string): Promise<ccc.Script> {
+  try {
+    const problem = renterAddressProblem(address);
+    if (problem) throw new Error(problem);
+    const lock = (await ccc.Address.fromString(address, client)).script;
+    await requireConsentLock(client, lock);
+    return lock;
+  } catch (error) {
+    app.tab('condition');
+    byId('renter-address-status').textContent = readableError(error);
+    byId('renter-address').scrollIntoView({ block: 'center' });
+    byId('renter-address').focus();
+    throw error;
+  }
+}
 export async function prepareFile(app: App, acknowledged?: string): Promise<void> {
   if (!app.active || !app.deployment)
     throw new Error('File preparation is unavailable until the shop configures this app. You can save a local draft.');
@@ -24,6 +40,8 @@ export async function prepareFile(app: App, acknowledged?: string): Promise<void
     );
     return;
   }
+  // A typed address that can never work is reported before the wallet is asked for.
+  if (rental.renterAddress && renterAddressProblem(rental.renterAddress)) await renterLock(app, rental.renterAddress);
   const signer = await app.signer();
   const view = app.views.get(rental.id);
   if (view?.state === 'pending')
@@ -42,9 +60,7 @@ export async function prepareFile(app: App, acknowledged?: string): Promise<void
   }
   draft.document.createdAt = new Date().toISOString();
   const renterAddress = rental.renterAddress || pickup?.renter || '';
-  if (!renterAddress.startsWith('ckt1')) throw new Error('Paste a testnet JoyID CKB or standard CKB renter address.');
-  const lock = (await ccc.Address.fromString(renterAddress, client)).script;
-  await requireConsentLock(client, lock);
+  const lock = await renterLock(app, renterAddress);
   const tx = await buildRecord(signer, app.deployment, kind, draft.document, kind === 'close' ? undefined : lock, cell);
   if (app.wallet.signer !== signer) throw new Error('Wallet changed. Prepare the file again.');
   const file = makeExchange(tx, draft.document, draft.photos, await signer.getRecommendedAddress(), renterAddress);

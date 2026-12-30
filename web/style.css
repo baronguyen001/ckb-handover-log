@@ -2156,6 +2156,14 @@ figcaption {
 #save-state {
   white-space: nowrap;
 }
+#status.error {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--red);
+  background: var(--red-bg);
+  font-size: 14px;
+  font-weight: 600;
+}
 .sr-only {
   position: absolute;
   width: 1px;
