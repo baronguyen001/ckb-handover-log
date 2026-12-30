@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Handover Log</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body class="shop-mode">
+    <header class="app-header">
+      <div class="identity">
+        <span class="brand-mark" aria-hidden="true"
+          ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M3 7h5l2-3h4l2 3h5v14H3z" />
+            <circle cx="12" cy="13" r="4" /></svg
+        ></span>
+        <div>
+          <strong class="brand-name">Handover Log</strong>
+          <p class="muted tiny">Camera pickup and return</p>
+        </div>
+      </div>
+      <nav class="screen-nav" aria-label="Choose workspace">
+        <button id="shop-role" aria-pressed="true">Shop</button
+        ><button id="renter-role" aria-pressed="false">I am renting</button
+        ><button id="verify-role" aria-pressed="false">Check a file</button>
+      </nav>
+      <span id="today" class="header-date"></span><strong id="demo-label" class="badge" hidden></strong>
+      <button id="wallet-toggle" type="button" aria-controls="wallet-panel" aria-expanded="false">Wallet</button>
+      <section id="wallet-panel" class="wallet-panel" hidden aria-label="Wallet connection">
+        <div class="actions">
+          <h2>Wallet</h2>
+          <button id="connect">Choose wallet</button><button id="wallet-close">Close</button>
+        </div>
+        <div id="wallet-options" class="actions"></div>
+        <p id="address" class="address">Wallet not connected.</p>
+        <p id="balance"></p>
+      </section>
+    </header>
+    <main>
+      <div id="shop-screen" class="workspace">
+        <aside class="inbox" aria-label="Rentals">
+          <div class="inbox-head">
+            <div class="actions between">
+              <h2>Rentals</h2>
+              <span id="rental-count" class="muted tiny"></span>
+            </div>
+            <button id="new-rental" class="primary wide">New pickup</button>
+          </div>
+          <label class="search"
+            ><span class="sr-only">Search rentals</span
+            ><input id="search" type="search" placeholder="Search camera, renter or serial"
+          /></label>
+          <label class="filter-row"
+            ><span class="sr-only">Filter rentals</span
+            ><select id="filter">
+              <option value="all">All rentals</option>
+              <option>Due today</option>
+              <option>Drafts</option>
+              <option>Status not checked</option>
+              <option>Waiting for renter</option>
+              <option>Out on rent</option>
+              <option>Done</option>
+            </select></label
+          >
+          <div id="rentals"></div>
+          <div class="inbox-foot">
+            <div class="actions">
+              <button id="backup">Back up</button
+              ><label class="file-button"
+                >Restore<input id="restore" type="file" accept=".json,application/json"
+              /></label>
+            </div>
+            <p class="hint">Photos and files stay on this device. Back them up regularly.</p>
+            <button id="refresh">Load records from chain</button>
+            <details class="technical">
+              <summary>Technical details</summary>
+              <label>Shop address<input id="shop-address" maxlength="300" placeholder="ckt1..." /></label>
+              <p id="deployment"></p>
+              <label>Transaction hash<input id="lookup" maxlength="66" placeholder="0x..." /></label
+              ><button id="find">Load transaction history</button>
+            </details>
+          </div>
+        </aside>
+        <article id="record" class="record">
+          <div id="record-empty" class="empty-detail">
+            <div class="empty-mark" aria-hidden="true">+</div>
+            <h1>Ready for the next pickup</h1>
+            <p>Select a rental to open its record, or start a new pickup.</p>
+            <button id="empty-new" class="primary">New pickup</button>
+            <p class="hint">Have records on another device? Restore a backup or load the shop's records from chain.</p>
+          </div>
+          <div id="record-content" hidden>
+            <header class="record-head">
+              <button id="mobile-back" class="mobile-back">Back to rentals</button>
+              <p class="eyebrow">Rental record <span id="sample-badge" class="badge" hidden>Sample data</span></p>
+              <div class="record-title">
+                <h1 id="record-title">New pickup</h1>
+                <span id="record-state" class="badge"></span>
+              </div>
+              <p id="record-subtitle" class="muted"></p>
+              <div id="record-alert" class="notice" hidden></div>
+              <nav class="record-tabs" aria-label="Rental sections">
+                <button id="tab-overview" aria-pressed="true">Overview</button
+                ><button id="tab-condition" aria-pressed="false">Condition</button
+                ><button id="tab-files" aria-pressed="false">Files</button>
+              </nav>
+            </header>
+            <div class="record-body">
+              <section id="overview-panel">
+                <div id="timeline" class="timeline"></div>
+                <h2>Shop notes</h2>
+                <p class="hint">Only for the shop. These details are not part of the signed condition document.</p>
+                <fieldset id="private-fields" class="form-grid">
+                  <label>Renter name<input id="renter-name" maxlength="200" autocomplete="off" /></label
+                  ><label>Return date<input id="due-date" type="date" /></label
+                  ><label class="full"
+                    >Private note<textarea id="private-note" rows="2" maxlength="2000"></textarea>
+                  </label>
+                </fieldset>
+                <div id="overview-document" class="subsection"></div>
+              </section>
+              <section id="condition-panel" hidden>
+                <h2 id="editor-heading">Record the pickup condition</h2>
+                <p id="editor-help" class="hint"></p>
+                <fieldset id="condition-fields">
+                  <div class="form-grid">
+                    <label>Camera<input id="item-name" maxlength="200" placeholder="Camera model" /></label
+                    ><label>Serial number<input id="item-serial" maxlength="200" /></label
+                    ><label class="full"
+                      >Renter wallet address<input
+                        id="renter-address"
+                        maxlength="300"
+                        placeholder="Paste the renter's CKB address" /><span
+                        id="renter-address-status"
+                        class="hint"
+                        role="status"
+                      ></span
+                    ></label>
+                  </div>
+                  <div class="condition-columns">
+                    <section class="visual-col">
+                      <h3>Condition photos</h3>
+                      <div id="photo-editor"></div>
+                    </section>
+                    <section class="work-col">
+                      <h3>Camera and accessories</h3>
+                      <p class="hint">Tick each item after checking it together.</p>
+                      <div id="checklist"></div>
+                      <button id="add-check">Add item</button
+                      ><label>Shared condition notes<textarea id="note" maxlength="2000" rows="4"></textarea></label>
+                      <p class="hint">These notes, photos and marks are included in the document.</p>
+                    </section>
+                  </div>
+                </fieldset>
+                <div id="comparison" class="subsection" hidden></div>
+              </section>
+              <section id="files-panel" hidden>
+                <div class="actions between">
+                  <h2>Exchange files</h2>
+                  <label class="file-button"
+                    >Load exchange file<input id="shop-import" type="file" accept=".json,application/json"
+                  /></label>
+                </div>
+                <p class="hint">Download the draft and give it to the renter. Load their signed file here to finish.</p>
+                <div id="file-list"></div>
+                <div id="shop-review" class="subsection"></div>
+              </section>
+              <div id="inline-confirm" class="confirmation" hidden></div>
+            </div>
+            <footer class="action-bar">
+              <p id="next-step">Save a draft before preparing the file.</p>
+              <div id="record-actions" class="actions"></div>
+            </footer>
+          </div>
+        </article>
+      </div>
+      <section id="renter-screen" class="standalone customer" hidden>
+        <p class="eyebrow">For the renter</p>
+        <h1>Review the camera condition</h1>
+        <p>Load the file from the shop. Check every photo and item before signing.</p>
+        <label class="file-button"
+          >Load the shop's file<input id="renter-import" type="file" accept=".json,application/json"
+        /></label>
+        <div id="renter-review" class="subsection">
+          <div class="empty">
+            <h2>No file loaded</h2>
+            <p>Ask the shop for the pickup or return file. Your wallet is only needed when you sign.</p>
+          </div>
+        </div>
+        <div id="renter-confirmation" class="confirmation" hidden>
+          <p class="eyebrow">Your confirmation</p>
+          <h2 id="confirmation-title">Confirm the pickup condition</h2>
+          <p id="confirmation-copy">
+            You confirm the camera's condition at pickup. Your wallet will ask once. You pay nothing; the shop covers
+            the network fee.
+          </p>
+          <label class="consent"
+            ><input id="consent" type="checkbox" /><span
+              >I have reviewed the photos and checklist. They describe the camera's condition correctly.</span
+            ></label
+          ><button id="renter-sign" class="primary wide" disabled>Confirm and sign</button>
+          <p class="hint">If something is wrong, ask the shop to correct the file before signing.</p>
+        </div>
+        <button id="renter-download" class="primary" disabled>Download signed file</button>
+      </section>
+      <section id="verify-screen" class="standalone" hidden>
+        <p class="eyebrow">Independent file check</p>
+        <h1>Check a file</h1>
+        <p>Load an exchange file to check its photos and compare its record with the chain. No wallet is needed.</p>
+        <label class="file-button"
+          >Choose file<input id="verify-import" type="file" accept=".json,application/json"
+        /></label>
+        <p id="verify-result" class="notice" role="status">No file loaded. Choose the file you want to check.</p>
+        <div id="verify-review"></div>
+      </section>
+      <section id="restore-panel" class="standalone" hidden aria-label="Restore backup">
+        <h1>Review backup</h1>
+        <p id="restore-summary"></p>
+        <div id="restore-items"></div>
+        <div class="actions">
+          <button id="restore-skip" class="primary">Restore new items; skip conflicts</button
+          ><button id="restore-both">Restore and keep both copies</button><button id="restore-cancel">Cancel</button>
+        </div>
+      </section>
+    </main>
+    <div class="status-bar">
+      <span id="save-state" class="muted"></span>
+      <div id="status" role="status" aria-live="polite">
+        Files stay on this device. No wallet is needed to start a draft.
+      </div>
+    </div>
+    <noscript>Enable JavaScript to use Handover Log.</noscript>
+  </body>
+</html>

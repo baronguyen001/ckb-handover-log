@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Handover Log · Maintainer</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="deploy.js"></script>
+  </head>
+  <body class="maintainer">
+    <main>
+      <header>
+        <p class="eyebrow">CKB · TESTNET · MAINTAINER</p>
+        <h1>Publish handover code</h1>
+        <p>Publish handover.bc as a code cell owned by this wallet. This locks capacity and pays a transaction fee.</p>
+      </header>
+      <section aria-labelledby="wallet-heading">
+        <h2 id="wallet-heading">Wallet</h2>
+        <button id="connect" type="button">Connect wallet</button>
+        <div id="wallet-options" class="actions" aria-live="polite"></div>
+        <p id="address" class="address">Wallet not connected.</p>
+        <p id="balance"></p>
+      </section>
+      <section aria-labelledby="code-heading">
+        <h2 id="code-heading">Code cell</h2>
+        <label for="bytecode">Compiled handover.bc</label><input id="bytecode" type="file" accept=".bc" />
+        <p id="file-info">Choose the compiled contract to calculate its size and locked capacity.</p>
+        <p>
+          The cell has no type script. Its data hash identifies the code with hash type data1. Keep this cell live for
+          as long as handovers depend on it.
+        </p>
+        <button id="publish" disabled type="button">Publish code cell</button>
+      </section>
+      <section aria-labelledby="transaction-heading">
+        <h2 id="transaction-heading">Transaction</h2>
+        <div id="status" role="status" aria-live="polite" aria-atomic="true">No transaction pending.</div>
+      </section>
+      <section aria-labelledby="result-heading">
+        <h2 id="result-heading">Deployment JSON</h2>
+        <p id="result-label">The configuration appears here after commitment.</p>
+        <pre id="result" tabindex="0" aria-label="Deployment JSON"></pre>
+      </section>
+      <noscript>This page needs JavaScript to build the deployment transaction.</noscript>
+      <footer>Testnet only. Never use a wallet that holds real funds.</footer>
+    </main>
+  </body>
+</html>
